@@ -1,0 +1,32 @@
+services:
+    mcp-filesystem:
+        build: .
+        image: mcp-filesystem:latest
+        stdin_open: true
+        tty: false
+        environment:
+            - WORKSPACE_ROOT=/code
+            - READ_MAX_BYTES=262144
+            - SEARCH_MAX_HITS=500
+            - SEARCH_MAX_FILE_BYTES=1048576
+            - WRITE_MAX_BYTES=1048576
+            - LIST_MAX_ENTRIES=800
+            - RG_TIMEOUT_S=8
+            - WRITE_ALLOWLIST=${WRITE_ALLOWLIST:-tests}
+            - CREATE_ALLOWLIST=${CREATE_ALLOWLIST:-tests}
+            # Transporte (stdio|http|https, ver core/config.py y Dockerfile). Default
+            # stdio: sin red, igual que hoy. Para http/https descomenta MCP_HOST/
+            # MCP_PORT (y en https, MCP_SSL_CERTFILE/MCP_SSL_KEYFILE apuntando a un
+            # volumen montado con el cert/key) y publica el puerto en `ports:`.
+            - MCP_TRANSPORT=stdio
+            # - MCP_HOST=0.0.0.0
+            # - MCP_PORT=8000
+            # - MCP_SSL_CERTFILE=/certs/cert.pem
+            # - MCP_SSL_KEYFILE=/certs/key.pem
+            - MCP_LOG_LEVEL=ERROR
+            - FASTMCP_LOG_LEVEL=ERROR
+            - FASTMCP_DISABLE_BANNER=1
+        volumes:
+            - type: bind
+              source: ${CODE_REPO_PATH}
+              target: /code

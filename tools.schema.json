@@ -1,0 +1,811 @@
+{
+  "version": "0.3.0",
+  "server": "mcp-filesystem",
+  "description": "FastMCP server for filesystem operations with code generation support",
+  "tools": [
+    {
+      "name": "files_list_dir",
+      "description": "List directory entries under WORKSPACE_ROOT, optionally recursive/globbed",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "description": "Directory path relative to WORKSPACE_ROOT",
+          "required": true
+        },
+        "recursive": {
+          "type": "boolean",
+          "description": "List recursively",
+          "default": false
+        },
+        "glob": {
+          "type": "string",
+          "description": "Optional glob pattern to filter results",
+          "default": null
+        },
+        "max_entries": {
+          "type": "integer",
+          "description": "Maximum number of entries to return",
+          "default": null
+        }
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "ok": {"type": "boolean"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {"type": "string"},
+                    "type": {"type": "string", "enum": ["file", "dir", "symlink"]},
+                    "size": {"type": "integer"}
+                  }
+                }
+              }
+            }
+          },
+          "error": {"type": ["object", "null"]},
+          "meta": {"type": "object"}
+        }
+      },
+      "examples": [
+        {
+          "description": "List files in current directory",
+          "input": {"path": "."},
+          "output": {
+            "ok": true,
+            "data": {
+              "entries": [
+                {"name": "src", "type": "dir"},
+                {"name": "README.md", "type": "file", "size": 1024}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "files_find",
+      "description": "Find paths matching a glob pattern under one or more base directories",
+      "parameters": {
+        "paths": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Base directories to search in",
+          "required": true
+        },
+        "glob": {
+          "type": "string",
+          "description": "Glob pattern (e.g., '**/*.py', 'src/**/*.ts')",
+          "required": true
+        },
+        "max_hits": {
+          "type": "integer",
+          "description": "Maximum number of matches to return",
+          "default": 200
+        }
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "ok": {"type": "boolean"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "hits": {
+                "type": "array",
+                "items": {"type": "string", "description": "Matching file paths"}
+              },
+              "count": {"type": "integer"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "files_glob",
+      "description": "Run multiple glob patterns in batch. Returns hits keyed by glob pattern",
+      "parameters": {
+        "paths": {
+          "type": "array",
+          "items": {"type": "string"},
+          "required": true
+        },
+        "globs": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Multiple glob patterns",
+          "required": true
+        },
+        "max_hits": {
+          "type": "integer",
+          "default": 20
+        }
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "ok": {"type": "boolean"},
+          "data": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "files_stat",
+      "description": "Return existence, size and sha256 for a file under WORKSPACE_ROOT",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        }
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "ok": {"type": "boolean"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "exists": {"type": "boolean"},
+              "size": {"type": "integer"},
+              "sha256": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "files_read_raw",
+      "description": "Read a bounded UTF-8 chunk of a file (offset/length, max READ_MAX_BYTES)",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0
+        },
+        "length": {
+          "type": "integer",
+          "description": "Number of bytes to read (null = to end)"
+        },
+        "compute_sha256": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    {
+      "name": "files_read_lines",
+      "description": "Read a range of lines from a UTF-8 file, bounded by READ_MAX_BYTES",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "start_line": {
+          "type": "integer",
+          "default": 1
+        },
+        "line_count": {
+          "type": "integer",
+          "default": 200
+        },
+        "include_line_numbers": {
+          "type": "boolean",
+          "default": false
+        },
+        "compute_sha256": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    {
+      "name": "files_read_bytes_base64",
+      "description": "Read raw bytes from a file as base64, bounded by READ_MAX_BYTES",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "offset": {
+          "type": "integer",
+          "default": 0
+        },
+        "length": {
+          "type": "integer"
+        },
+        "compute_sha256": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    {
+      "name": "files_snapshot",
+      "description": "Return existence/type/size (and optional sha256) for multiple paths",
+      "parameters": {
+        "paths": {
+          "type": "array",
+          "items": {"type": "string"},
+          "required": true
+        },
+        "compute_sha256": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    {
+      "name": "files_search_workspace",
+      "description": "Search across files. Uses ripgrep when available, falls back to Python regex",
+      "parameters": {
+        "paths": {
+          "type": "array",
+          "items": {"type": "string"},
+          "required": true
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Search pattern (regex if is_regex=true)",
+          "required": true
+        },
+        "is_regex": {
+          "type": "boolean",
+          "default": false
+        },
+        "case_mode": {
+          "type": "string",
+          "enum": ["smart", "sensitive", "insensitive"],
+          "default": "smart"
+        },
+        "globs": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "File patterns to include. If omitted, searches ALL files (respecting the denylist), not just a fixed extension list"
+        },
+        "max_hits": {
+          "type": "integer",
+          "description": "Maximum matches to return"
+        }
+      }
+    },
+    {
+      "name": "files_search_in_file",
+      "description": "Search inside a single file and return matches with context windows",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "pattern": {
+          "type": "string",
+          "required": true
+        },
+        "is_regex": {
+          "type": "boolean",
+          "default": false
+        },
+        "case_mode": {
+          "type": "string",
+          "default": "smart"
+        },
+        "context_before": {
+          "type": "integer",
+          "default": 3
+        },
+        "context_after": {
+          "type": "integer",
+          "default": 3
+        },
+        "max_hits": {
+          "type": "integer",
+          "default": 50
+        }
+      }
+    },
+    {
+      "name": "files_write_text",
+      "description": "Write UTF-8 text to a file. Requires WRITE_ALLOWLIST; create=true required to create new files",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "expected_sha256": {
+          "type": "string",
+          "description": "Optional SHA256 guard to prevent concurrent writes"
+        },
+        "create": {
+          "type": "boolean",
+          "default": false,
+          "description": "Must be true to create new files"
+        },
+        "encoding": {
+          "type": "string",
+          "default": "utf-8"
+        }
+      },
+      "security": {
+        "destructive": true,
+        "requires": ["WRITE_ALLOWLIST"],
+        "note": "Can only write to allowlisted directories"
+      }
+    },
+    {
+      "name": "files_append_text",
+      "description": "Append UTF-8 text to the end of a file without rewriting it. Requires WRITE_ALLOWLIST; create=true to create",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "text": {
+          "type": "string",
+          "description": "Text to append at the end of the file",
+          "required": true
+        },
+        "expected_sha256": {
+          "type": "string",
+          "description": "Optional SHA256 guard against the current content before appending"
+        },
+        "create": {
+          "type": "boolean",
+          "default": false,
+          "description": "Must be true to create a new file"
+        },
+        "encoding": {
+          "type": "string",
+          "default": "utf-8"
+        }
+      },
+      "security": {
+        "destructive": true,
+        "requires": ["WRITE_ALLOWLIST"],
+        "note": "Appends without rewriting existing content"
+      }
+    },
+    {
+      "name": "files_replace",
+      "description": "Exact literal string replace with occurrence anchoring. Robust point edit that does not depend on the diff parser",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "search": {
+          "type": "string",
+          "description": "Exact literal substring to find (not a regex)",
+          "required": true
+        },
+        "replace": {
+          "type": "string",
+          "description": "Replacement text",
+          "required": true
+        },
+        "expected_count": {
+          "type": "integer",
+          "description": "Required number of occurrences (default 1). Fails atomically if it does not match"
+        },
+        "expected_sha256": {
+          "type": "string",
+          "description": "Optional SHA256 guard to prevent concurrent writes"
+        },
+        "encoding": {
+          "type": "string",
+          "default": "utf-8"
+        }
+      },
+      "security": {
+        "destructive": true,
+        "requires": ["WRITE_ALLOWLIST"],
+        "note": "Byte-exact match on decoded text; fails without writing if count mismatches"
+      }
+    },
+    {
+      "name": "files_write_bytes_base64",
+      "description": "Write base64-encoded bytes. Requires WRITE_ALLOWLIST",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "data_base64": {
+          "type": "string",
+          "required": true
+        },
+        "expected_sha256": {
+          "type": "string"
+        },
+        "create": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "security": {
+        "destructive": true,
+        "requires": ["WRITE_ALLOWLIST"]
+      }
+    },
+    {
+      "name": "files_mkdir",
+      "description": "Create a directory under CREATE_ALLOWLIST. parents and exist_ok are honored",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "parents": {
+          "type": "boolean",
+          "default": true
+        },
+        "exist_ok": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "security": {
+        "destructive": true,
+        "requires": ["CREATE_ALLOWLIST"]
+      }
+    },
+    {
+      "name": "files_apply_patch",
+      "description": "Apply a unified diff to a file with SHA-256 expected guard. Tolerates CRLF and trailing-whitespace differences and accepts hunk headers without line ranges (@@ @@), inferring position by context",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "unified_diff": {
+          "type": "string",
+          "description": "Unified diff format (from diff -u)",
+          "required": true
+        },
+        "expected_sha256": {
+          "type": "string",
+          "required": true
+        },
+        "create_if_missing": {
+          "type": "boolean",
+          "default": false
+        },
+        "dry_run": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "security": {
+        "destructive": true
+      }
+    },
+    {
+      "name": "files_delete_file",
+      "description": "Delete a file. Optional expected_sha256 guard",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "expected_sha256": {
+          "type": "string"
+        },
+        "missing_ok": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "security": {
+        "destructive": true
+      }
+    },
+    {
+      "name": "files_delete_dir",
+      "description": "Delete a directory. recursive=true requires the tree to pass the denylist check",
+      "parameters": {
+        "path": {
+          "type": "string",
+          "required": true
+        },
+        "recursive": {
+          "type": "boolean",
+          "default": false
+        },
+        "missing_ok": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "security": {
+        "destructive": true
+      }
+    },
+    {
+      "name": "files_move",
+      "description": "Move/rename a file or directory under WORKSPACE_ROOT",
+      "parameters": {
+        "src": {
+          "type": "string",
+          "required": true
+        },
+        "dst": {
+          "type": "string",
+          "required": true
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "security": {
+        "destructive": true
+      }
+    },
+    {
+      "name": "files_copy",
+      "description": "Copy a file or directory under WORKSPACE_ROOT",
+      "parameters": {
+        "src": {
+          "type": "string",
+          "required": true
+        },
+        "dst": {
+          "type": "string",
+          "required": true
+        },
+        "overwrite": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    {
+      "name": "files_info",
+      "description": "Return the resolved workspace_root and runtime limits/allowlists",
+      "parameters": {},
+      "returns": {
+        "type": "object",
+        "properties": {
+          "ok": {"type": "boolean"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "workspace_root": {"type": "string"},
+              "limits": {
+                "type": "object",
+                "properties": {
+                  "READ_MAX_BYTES": {"type": "integer"},
+                  "SEARCH_MAX_HITS": {"type": "integer"},
+                  "LIST_MAX_ENTRIES": {"type": "integer"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "files_extract_docstrings",
+      "description": "Extract docstrings from code files (Python AST, JSDoc, PHPDoc)",
+      "parameters": {
+        "paths": {
+          "type": "array",
+          "items": {"type": "string"},
+          "required": true
+        },
+        "language": {
+          "type": "string",
+          "enum": ["all", "python", "js", "php"],
+          "default": "all"
+        }
+      }
+    },
+    {
+      "name": "files_extract_sql_schema",
+      "description": "Extract SQL schemas from .sql files (optionally with Mermaid ER diagram)",
+      "parameters": {
+        "paths": {
+          "type": "array",
+          "items": {"type": "string"},
+          "required": true
+        },
+        "include_mermaid": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    {
+      "name": "files_generate_code",
+      "description": "Generate structured code for multiple frameworks (WordPress PHP, NestJS TypeScript, Express TypeScript)",
+      "parameters": {
+        "framework": {
+          "type": "string",
+          "enum": ["wordpress", "nestjs", "express"],
+          "description": "Target framework",
+          "required": true
+        },
+        "code_type": {
+          "type": "string",
+          "enum": [
+            "class", "function", "service", "controller", "module",
+            "middleware", "routes", "dto", "decorator", "guard",
+            "hook", "nonce_form", "error_handler", "app_config"
+          ],
+          "description": "Type of code to generate",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of class/function/module",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "description": "What this code does",
+          "required": true
+        },
+        "properties": {
+          "type": "object",
+          "description": "Framework-specific context (methods, fields, endpoints, etc.)"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["php", "typescript"],
+          "description": "Optional: specify language explicitly"
+        }
+      },
+      "examples": [
+        {
+          "framework": "nestjs",
+          "code_type": "service",
+          "name": "UserService",
+          "description": "Manages user operations",
+          "properties": {
+            "methods": [
+              {
+                "name": "find_all",
+                "description": "Get all users",
+                "return_type": "Promise<User[]>"
+              }
+            ]
+          }
+        },
+        {
+          "framework": "wordpress",
+          "code_type": "class",
+          "name": "ProductController",
+          "description": "Handles product management",
+          "properties": {
+            "namespace": "MyPlugin\\Controllers",
+            "methods": [
+              {
+                "name": "get_product",
+                "description": "Retrieve a product",
+                "params": [{"name": "id", "type": "int"}],
+                "return_type": "array"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "files_list_tools",
+      "description": "List all available MCP tools with their complete schemas, parameters, and examples",
+      "parameters": {
+        "filter": {
+          "type": "string",
+          "description": "Optional filter by tool name or category (e.g., 'read', 'write', 'search', 'generate')"
+        }
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "ok": {"type": "boolean"},
+          "data": {
+            "type": "object",
+            "properties": {
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {"type": "string"},
+                    "description": {"type": "string"},
+                    "parameters": {"type": "object"},
+                    "security": {"type": "object"},
+                    "examples": {"type": "array"}
+                  }
+                }
+              },
+              "count": {"type": "integer"},
+              "categories": {
+                "type": "object",
+                "properties": {
+                  "read": {"type": "array"},
+                  "write": {"type": "array"},
+                  "search": {"type": "array"},
+                  "generate": {"type": "array"},
+                  "introspection": {"type": "array"}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "error_codes": {
+    "VALIDATION_ERROR": "Invalid input parameters",
+    "NOT_FOUND": "File or directory not found",
+    "IO_ERROR": "File I/O error (permission denied, bad descriptor, etc.)",
+    "PATH_OUTSIDE_ROOT": "Path escapes workspace root (security violation)",
+    "PATH_DENIED": "Path explicitly denied",
+    "WRITE_NOT_ALLOWED": "Write not allowed in this directory",
+    "CREATE_NOT_ALLOWED": "Create not allowed in this directory",
+    "PERMISSION_DENIED": "Permission denied",
+    "UNSUPPORTED_LANGUAGE": "Unsupported language or framework",
+    "SHA_MISMATCH": "SHA256 mismatch (concurrent modification detected)",
+    "LIMIT_EXCEEDED": "Operation limit exceeded",
+    "PATCH_FAILED": "Patch could not be applied",
+    "INTERNAL_ERROR": "Internal server error"
+  },
+  "categories": {
+    "read": [
+      "files_list_dir", "files_find", "files_glob", "files_stat",
+      "files_read_raw", "files_read_lines", "files_read_bytes_base64",
+      "files_snapshot", "files_extract_docstrings", "files_extract_sql_schema",
+      "files_info", "files_list_tools"
+    ],
+    "write": [
+      "files_write_text", "files_append_text", "files_replace",
+      "files_write_bytes_base64", "files_mkdir",
+      "files_apply_patch", "files_delete_file", "files_delete_dir",
+      "files_move", "files_copy"
+    ],
+    "search": [
+      "files_search_workspace", "files_search_in_file"
+    ],
+    "generate": [
+      "files_generate_code"
+    ],
+    "introspection": [
+      "files_list_tools", "files_info"
+    ]
+  },
+  "security": {
+    "allowlists": {
+      "WORKSPACE_ROOT": "Base directory (typically /sessions/.../mnt/...)",
+      "READ_ROOT": "Directories allowed for reading",
+      "WRITE_ROOT": "Directories allowed for writing",
+      "CREATE_ROOT": "Directories allowed for creation"
+    },
+    "limits": {
+      "READ_MAX_BYTES": "Maximum bytes per read operation (typically 32MB)",
+      "SEARCH_MAX_HITS": "Maximum search results",
+      "LIST_MAX_ENTRIES": "Maximum directory entries"
+    },
+    "guards": {
+      "SHA256": "File hash verification for safe concurrent writes",
+      "PATH_VALIDATION": "All paths validated against root",
+      "PERMISSION_CHECKS": "Filesystem permissions enforced"
+    }
+  }
+}

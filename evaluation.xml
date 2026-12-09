@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<evaluation>
+  <description>
+    mcp-filesystem v0.2.0 evaluation suite.
+    Each question tests the MCP server's ability to:
+    1. Discover and list available tools via introspection
+    2. Navigate filesystem with allowlist/denylist constraints
+    3. Search code patterns across multiple files
+    4. Extract metadata (docstrings, SQL schemas, code structure)
+    5. Generate structured code for multiple frameworks
+  </description>
+
+  <qa_pair>
+    <question>
+      Using the introspection tool, how many total MCP tools does mcp-filesystem expose?
+      Discover this by calling files_list_tools() without filter to get the complete count.
+    </question>
+    <answer>23</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Filter the mcp-filesystem tools to show only "write" category operations.
+      How many write/destructive tools are available?
+    </question>
+    <answer>8</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Search the mcp-filesystem source code (src/) for the pattern "Strategy" (case-insensitive).
+      How many Python files contain the word "Strategy"?
+    </question>
+    <answer>20</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Look at the error codes defined in src/core/errors.py.
+      What is the error code constant name that handles the "file not found" scenario?
+      Return just the constant name (e.g., "NOT_FOUND").
+    </question>
+    <answer>NOT_FOUND</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Extract all Python docstrings from src/infrastructure/code_generators/base.py.
+      How many unique function/method/class docstrings are present?
+    </question>
+    <answer>5</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Find all occurrences of "@dataclass" decorator in src/features/ directory.
+      Sum up the total count across all features subdirectories.
+    </question>
+    <answer>23</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Using files_generate_code, generate a WordPress PHP function named "my_custom_hook_handler"
+      with description "Handles custom WordPress actions", language "php", and empty properties.
+      What is the opening line of the generated function signature (after the DocBlock)?
+    </question>
+    <answer>function my_custom_hook_handler(  </answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Using files_generate_code for NestJS TypeScript, generate a service class named "UserAuthService"
+      with description "Manages user authentication and JWT tokens", language "typescript", and empty properties.
+      In the generated output, what TypeScript decorator is applied directly above the class definition line?
+    </question>
+    <answer>@Injectable()</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Search src/ for the pattern "class.*Factory" using regex (is_regex=true).
+      How many factory classes are defined in the mcp-filesystem infrastructure layer?
+    </question>
+    <answer>3</answer>
+  </qa_pair>
+
+  <qa_pair>
+    <question>
+      Extract the SQL schema from tools.schema.json (which is in the root directory).
+      This is a JSON file, not a SQL file. Instead, count how many "categories" are defined
+      in the JSON schema that describes the MCP tools.
+      Return the number of top-level categories.
+    </question>
+    <answer>5</answer>
+  </qa_pair>
+
+</evaluation>
