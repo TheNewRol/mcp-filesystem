@@ -85,6 +85,7 @@ class TestListToolsHandler:
                 "files_read_raw",
                 "files_read_lines",
                 "files_read_bytes_base64",
+                "files_read_image",
                 "files_snapshot",
                 "files_extract_docstrings",
                 "files_extract_sql_schema",

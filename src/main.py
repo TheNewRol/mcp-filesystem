@@ -21,6 +21,7 @@ from features.list_dir import handler as list_dir_handler
 from features.mkdir_dir import handler as mkdir_dir_handler
 from features.move_path import handler as move_path_handler
 from features.read_bytes_base64 import handler as read_bytes_handler
+from features.read_image import handler as read_image_handler
 from features.read_lines import handler as read_lines_handler
 from features.read_raw import handler as read_raw_handler
 from features.search_in_file import handler as search_in_file_handler
@@ -114,6 +115,16 @@ def files_read_bytes_base64(path: str, offset: int = 0, length: int | None = Non
                             compute_sha256: bool = True) -> dict:
     """Read raw bytes from a file as base64, bounded by READ_MAX_BYTES."""
     return read_bytes_handler.handle(settings, path, offset, length, compute_sha256)
+
+
+@mcp.tool(structured_output=False)
+def files_read_image(path: str, max_dimension: int = 1568) -> list:
+    """Read a PNG, JPEG or WebP image and return it as MCP image content.
+
+    The long edge is reduced to max_dimension (32-2000 px) and the result is
+    kept under IMAGE_MAX_OUTPUT_BYTES. Same path checks as the other reads.
+    """
+    return read_image_handler.handle(settings, path, max_dimension)
 
 
 @mcp.tool()

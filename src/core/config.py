@@ -16,6 +16,9 @@ def _csv_env(name: str, default: str) -> tuple[str, ...]:
 class Settings:
     workspace_root: Path
     read_max_bytes: int = 262_144
+    # files_read_image: tope del fichero de entrada y del contenido devuelto.
+    image_max_bytes: int = 20_971_520
+    image_max_output_bytes: int = 3_750_000
     search_max_hits: int = 20
     search_max_file_bytes: int = 1_048_576
     write_max_bytes: int = 1_048_576
@@ -74,6 +77,8 @@ class Settings:
         return Settings(
             workspace_root=root,
             read_max_bytes=int(os.getenv("READ_MAX_BYTES", "262144")),
+            image_max_bytes=int(os.getenv("IMAGE_MAX_BYTES", "20971520")),
+            image_max_output_bytes=int(os.getenv("IMAGE_MAX_OUTPUT_BYTES", "3750000")),
             search_max_hits=int(os.getenv("SEARCH_MAX_HITS", "20")),
             search_max_file_bytes=int(os.getenv("SEARCH_MAX_FILE_BYTES", "1048576")),
             write_max_bytes=int(os.getenv("WRITE_MAX_BYTES", "1048576")),

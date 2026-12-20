@@ -1,11 +1,12 @@
 [project]
 name = "mcp-filesystem"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.12"
 dependencies = [
     "mcp>=1.25,<2",
     "jinja2>=3.1,<4",
     "httpx>=0.27,<1",
+    "pillow>=10,<13",
 ]
 description = "FastMCP server for filesystem navigation and manipulation in a sandboxed workspace."
 readme = "README.md"

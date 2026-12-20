@@ -36,7 +36,7 @@ src/
     extractors/            # python_docstring, jsdoc, phpdoc, sql_schema + factory + client
   features/
     list_dir/    find_files/   glob_multi/
-    stat_file/   read_raw/     read_lines/   read_bytes_base64/   snapshot/
+    stat_file/   read_raw/     read_lines/   read_bytes_base64/   read_image/   snapshot/
     search_workspace/   search_in_file/
     write_text/   write_bytes_base64/   mkdir_dir/
     apply_patch/
@@ -60,6 +60,8 @@ Basado en `.env.example`:
 ```env
 WORKSPACE_ROOT=/code
 READ_MAX_BYTES=262144
+IMAGE_MAX_BYTES=20971520
+IMAGE_MAX_OUTPUT_BYTES=3750000
 SEARCH_MAX_HITS=500
 SEARCH_MAX_FILE_BYTES=1048576
 WRITE_MAX_BYTES=1048576
@@ -141,7 +143,7 @@ services:
 
 Sin `OAUTH_ISSUER_URL` y `OAUTH_RESOURCE_SERVER_URL` el servidor HTTP **no pide autenticación**: publícalo solo en `127.0.0.1`.
 
-## Tools MCP disponibles (25 herramientas)
+## Tools MCP disponibles (26 herramientas)
 
 ### Code exploration (5)
 - `files_list_dir(path, recursive=false, glob=None, max_entries=None)`
@@ -150,10 +152,11 @@ Sin `OAUTH_ISSUER_URL` y `OAUTH_RESOURCE_SERVER_URL` el servidor HTTP **no pide 
 - `files_stat(path)`
 - `files_snapshot(paths, compute_sha256=false)`
 
-### Reads (3)
+### Reads (4)
 - `files_read_raw(path, offset=0, length=None, compute_sha256=true)`
 - `files_read_lines(path, start_line=1, line_count=200, include_line_numbers=false, compute_sha256=true)`
 - `files_read_bytes_base64(path, offset=0, length=None, compute_sha256=true)`
+- `files_read_image(path, max_dimension=1568)` — Devuelve la imagen como contenido de imagen de MCP (no JSON), para que el modelo la vea. PNG, JPEG y WebP, detectados por contenido; reduce el lado largo a `max_dimension` (32-2000 px) y mantiene la respuesta bajo `IMAGE_MAX_OUTPUT_BYTES` (3 750 000 por defecto). Rechaza ficheros mayores que `IMAGE_MAX_BYTES` (20 MiB por defecto). Mismas comprobaciones de ruta y denylist que el resto de lecturas; un error llega como `isError` con `CODIGO: mensaje`.
 
 ### Search (2)
 - `files_search_workspace(paths, pattern, is_regex=false, case_mode="smart", globs=None, max_hits=None)` — Si `globs` se omite, busca en **todos** los archivos (respetando el denylist), no en una lista fija de extensiones. Pasa `globs=["*.php"]` para acotar.
